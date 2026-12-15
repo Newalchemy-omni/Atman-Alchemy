@@ -1,9 +1,11 @@
 # SwapRouter
 
-- Contract (UUPS proxy): [`0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF`](https://bscscan.com/address/0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF#code) — current implementation [`0x4FeC20e3617B990014A033299EE8C66004779Cdf`](https://bscscan.com/address/0x4FeC20e3617B990014A033299EE8C66004779Cdf#code) (verified on BscScan, MIT)
+- Contract (UUPS proxy): [`0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF`](https://bscscan.com/address/0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF#code) — current implementation [`0x4759842d4067f7FD38F5f793C91334Abaa35719d`](https://bscscan.com/address/0x4759842d4067f7FD38F5f793C91334Abaa35719d) (V6, 2026-12-15: adds the BTCB payer gateway, MIT)
 - Form: UUPS upgradeable proxy (`Initializable + OwnableUpgradeable + UUPSUpgradeable + ReentrancyGuard`, deployed via `initialize(...)`); implementation swaps are owner-only, and the owner can otherwise only adjust runtime parameters (fees, limits, router addresses)
 - Compiler: solc `v0.8.24`, viaIR, optimizer 200 runs, evmVersion `cancun`
 - Dependencies: OpenZeppelin Contracts v5 (OwnableUpgradeable / UUPSUpgradeable / ReentrancyGuard / IERC20 / SafeERC20)
+
+> **BTCB payer gateway (V6)**: `btcbPayer` whitelist + `takeBtcbFor(to, amount)` — the payout vault keeps a single router pointer on this proxy, while whitelisted sub-routers (see [SwapRouterFlat](#swaprouterflat-non-upgradeable-edition)) draw BTCB through the gateway. The whitelist is an owner-controlled kill switch (`setBtcbPayer`).
 
 ## Modules
 
@@ -41,6 +43,13 @@ Flow — BTCA is truly burned, BTCB is paid out from the BTCBVault:
 7. **Limits** (owner-adjustable): per swap ≥ 1 BTCA; per address within a rolling 24h window at most 3 swaps and 10,000 BTCA cumulative
 
 > The reverse direction (BTCB → BTCA) is permanently disabled (`swapBTCBToBTCA` always reverts). The companion pair BTCS → BTCC is likewise one-way (`swapBTCCToBTCS` always reverts; incoming BTCS is sent to the dead address).
+
+## SwapRouterFlat (non-upgradeable edition)
+
+- Contract: [`0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787`](https://bscscan.com/address/0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787) (deployed 2026-12-15, MIT; source: [`SwapRouterFlat.sol`](./SwapRouterFlat.sol))
+- Form: plain single contract (no proxy / no initializer / no storage gaps), `Ownable + ReentrancyGuard + constructor` deployment; logic is fixed once deployed — the owner can only adjust runtime parameters (fees, limits, router addresses)
+- Same logic as the upgradeable SwapRouter above, with one difference: **all BTCB payouts (user leg + fee leg) are drawn through the `btcbPayer` gateway** (`takeBtcbFor` on the proxy) instead of calling the vault directly, so the vault keeps a single router pointer while both routers coexist
+- All other semantics (tiered fee, temperature ladder, NFT discount on the fee, fee-split LP, rolling-window limits, one-way directions) are identical
 
 ## Security & Governance
 
