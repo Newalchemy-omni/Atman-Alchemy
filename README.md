@@ -1,6 +1,6 @@
 # SwapRouterFlat
 
-- Contract: [`0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787`](https://bscscan.com/address/0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787) (deployed 2026-12-15, MIT; source: [`SwapRouterFlat.sol`](./SwapRouterFlat.sol)) — **this is the contract users swap BTCA → BTCB through**
+- Contract: [`0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787`](https://bscscan.com/address/0x4A37d4Bd621b192c71D6597DB8Adfbe1a3Da0787) (deployed 2026-12-15, MIT; source: [`SwapRouterFlat.sol`](./SwapRouterFlat.sol)) — **the open-source, non-upgradeable edition: anyone can swap directly from a browser** (open the contract on BscScan, connect a wallet, use Write Contract), with the same semantics as the site frontend
 - Form: plain single contract (no proxy / no initializer / no storage gaps), `Ownable + ReentrancyGuard + constructor` deployment; logic is fixed once deployed — the owner can only adjust runtime parameters (fees, limits, router addresses)
 - BTCB payouts: all BTCB (user leg + fee leg) is drawn through the **payer gateway** — the upgradeable [SwapRouter proxy](#btcb-payer-gateway-upgradeable-swaprouter) — so the payout vault keeps a single router pointer
 - Compiler: solc `v0.8.24`, viaIR, optimizer 200 runs, evmVersion `cancun`
@@ -46,7 +46,7 @@ Flow — BTCA is truly burned, BTCB is paid out from the BTCBVault:
 ## BTCB payer gateway (upgradeable SwapRouter)
 
 - Contract (UUPS proxy): [`0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF`](https://bscscan.com/address/0x6267D296d16fB0fd8C421E6DBF03D68d430d8ABF#code) — current implementation [`0x4759842d4067f7FD38F5f793C91334Abaa35719d`](https://bscscan.com/address/0x4759842d4067f7FD38F5f793C91334Abaa35719d) (V6, 2026-12-15, MIT; source: [`SwapRouter.sol`](./SwapRouter.sol))
-- Served as the user-facing swap router until 2026-12-15; now runs the **BTCB payer gateway**: `btcbPayer` whitelist + `takeBtcbFor(to, amount)` — the payout vault keeps its single router pointer on this proxy, while whitelisted sub-routers (SwapRouterFlat above) draw BTCB through the gateway
+- Serves as the **site frontend's swap router** and runs the **BTCB payer gateway**: `btcbPayer` whitelist + `takeBtcbFor(to, amount)` — the payout vault keeps its single router pointer on this proxy, while whitelisted sub-routers (SwapRouterFlat above) draw BTCB through the gateway
 - The whitelist is an owner-controlled kill switch (`setBtcbPayer(payer, false)` instantly cuts a sub-router off the vault)
 - UUPS implementation swaps are owner-only (`_authorizeUpgrade` gated by `onlyOwner`); storage layout is append-only via `__gap` bookkeeping
 
